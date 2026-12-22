@@ -1,0 +1,13 @@
+# zASR-WhisperCPP worker environment (the envs/whispercpp interpreter).
+# Verified with Python 3.12.10 on Windows x64.
+#
+# This backend has NO required Python packages. The worker uses only the
+# Python standard library to invoke whisper-cli.exe and parse its JSON output.
+# Audio decoding and inference are performed by whisper.cpp itself.
+#
+# Optional: install soundfile if you want duration metadata read via libsndfile;
+# the worker falls back to whisper.cpp segment timing when it is absent.
+#   soundfile>=0.12.1
+#
+# Install into the worker virtual environment:
+#   pip install -r requirements/model.txt
