@@ -1,0 +1,81 @@
+{
+  "demo": "_1700_ZASR_WhisperCPP_CLI",
+  "time": "2026-12-23 06:35:43",
+  "endpoint": "ipc:asr",
+  "passed": 10,
+  "total": 10,
+  "ok": true,
+  "checks": [
+    {
+      "name": "service_ready",
+      "ok": true,
+      "detail": "ASR service ready: zASR-WhisperCPP 1.0.0  app=ASR  default=whisper-large-v3-turbo-ggml  models=1  ready=0  transcribe=0  fail=0"
+    },
+    {
+      "name": "client_connect",
+      "ok": true,
+      "detail": "endpoint=ipc:asr"
+    },
+    {
+      "name": "info",
+      "ok": true,
+      "detail": "zASR-WhisperCPP 1.0.0  app=ASR  default=whisper-large-v3-turbo-ggml  models=1  ready=0  transcribe=0  fail=0"
+    },
+    {
+      "name": "list_models",
+      "ok": true,
+      "detail": "count=1 default=whisper-large-v3-turbo-ggml whisper-large-v3-turbo-ggml=stopped"
+    },
+    {
+      "name": "list_languages",
+      "ok": true,
+      "detail": "count=101 default=auto"
+    },
+    {
+      "name": "transcribe_whispercpp",
+      "ok": true,
+      "detail": "[whisper-large-v3-turbo-ggml lang=zh device=cpu] \"开放时间早上九点至下午五点\"  audio=5.62s  elapsed=9.75s rtf=1.734"
+    },
+    {
+      "name": "error_unknown_model",
+      "ok": true,
+      "detail": "code=UNKNOWN_MODEL msg=unknown model 'no_such_model' (known: whisper-large-v3-turbo-ggml)"
+    },
+    {
+      "name": "error_missing_audio",
+      "ok": true,
+      "detail": "code=AUDIO_NOT_FOUND msg=audio file does not exist: <repo>/demos/pascal/Binary/definitely_missing_audio.wav"
+    },
+    {
+      "name": "model_ready",
+      "ok": true,
+      "detail": "whisper-large-v3-turbo-ggml=ready ready_total=1"
+    },
+    {
+      "name": "service_stopped",
+      "ok": true,
+      "detail": "service stopped"
+    }
+  ],
+  "transcriptions": [
+    {
+      "ok": true,
+      "model": "whisper-large-v3-turbo-ggml",
+      "text": "开放时间早上九点至下午五点",
+      "language": "zh",
+      "requested_language": "zh",
+      "emotion": "",
+      "event": "",
+      "device": "cpu",
+      "audio_path": "<repo>/samples/zh.mp3",
+      "audio_format": "mp3",
+      "sample_rate": 48000,
+      "duration_s": 5.622,
+      "elapsed_s": 9.747,
+      "rtf": 1.734,
+      "wall_ms": 10307.9,
+      "error_code": "",
+      "error_message": ""
+    }
+  ]
+}

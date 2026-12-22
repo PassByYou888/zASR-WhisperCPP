@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "target": "<data-root>/models/whisper-large-v3-turbo-ggml",
+  "total_bytes": 1624555275,
+  "hash_checked": true,
+  "files": [
+    {
+      "file": "ggml-model.bin",
+      "bytes": 1624555275,
+      "expected_bytes": 1624555275,
+      "ok": true,
+      "sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
+    }
+  ],
+  "missing": [],
+  "bad": []
+}

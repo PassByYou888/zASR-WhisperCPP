@@ -1,0 +1,51 @@
+{
+  "schema": "zASR-WhisperCPP-screenshots-v1",
+  "generated_on": "2026-12-23",
+  "source": "Real local runs of the zASR-WhisperCPP service and demos on CPU with Whisper large-v3-turbo GGML f16 (whisper.cpp 1.9.6-dev)",
+  "screenshots": [
+    {
+      "file": "demos/screenshots/1700_pascal_cli.jpg",
+      "demo": "_1700_ZASR_WhisperCPP_CLI",
+      "kind": "cli",
+      "format": "JPEG",
+      "width": 1720,
+      "height": 530,
+      "bytes": 134317,
+      "sha256": "27f0a2d4debde1576070a1d47ccc36c1d8f72813d5c1a2f7c2eef6a482c2f27e",
+      "description": "Pascal CLI self-test 10/10 PASS output for the Chinese sample (CPU f16, whisper.cpp 1.9.6-dev)"
+    },
+    {
+      "file": "demos/screenshots/1701_webui_desktop.jpg",
+      "demo": "_1701_ZASR_WhisperCPP_WebUI",
+      "kind": "webui_desktop",
+      "format": "JPEG",
+      "width": 1440,
+      "height": 900,
+      "bytes": 130372,
+      "sha256": "2959938f32dfc0c62c486ee43668eef3b6a89f60e3066b1d247863d366fb1f9a",
+      "description": "Responsive WebUI desktop transcription result for the built-in Chinese sample (CPU f16)"
+    },
+    {
+      "file": "demos/screenshots/1701_webui_mobile.jpg",
+      "demo": "_1701_ZASR_WhisperCPP_WebUI",
+      "kind": "webui_mobile",
+      "format": "JPEG",
+      "width": 500,
+      "height": 1525,
+      "bytes": 114299,
+      "sha256": "f97da11994391b6781e06ddca8feed98ab72fda5dfb6c8ffa9fce60600d4d622",
+      "description": "Responsive WebUI mobile layout transcription result for the built-in Chinese sample (CPU f16)"
+    },
+    {
+      "file": "demos/screenshots/1702_file_batch.jpg",
+      "demo": "_1702_ZASR_WhisperCPP_FileReader",
+      "kind": "file_batch",
+      "format": "JPEG",
+      "width": 1380,
+      "height": 357,
+      "bytes": 67894,
+      "sha256": "baeae6999896984a3c796145a98fc8cec9257b3bf7c097536022d2f677de7964",
+      "description": "File batch transcription run with 1/1 Chinese audio file completed (CPU f16)"
+    }
+  ]
+}

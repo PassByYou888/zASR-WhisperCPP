@@ -1,0 +1,14 @@
+demo exe dir: <repo>/demos/pascal/Binary
+service config: python=<control-python> script=<repo>/asr_lf_service.py
+service search: script found: <repo>/asr_lf_service.py | python from ASR_SERVICE_PYTHON (lingofuse ok): <control-python>
+audio input: <repo>/samples/zh.mp3
+[PASS] service_ready - ASR service ready: zASR-WhisperCPP 1.0.0  app=ASR  default=whisper-large-v3-turbo-ggml  models=1  ready=0  transcribe=0  fail=0
+[PASS] client_connect - endpoint=ipc:asr
+[PASS] info - zASR-WhisperCPP 1.0.0  app=ASR  default=whisper-large-v3-turbo-ggml  models=1  ready=0  transcribe=0  fail=0
+[PASS] list_models - count=1 default=whisper-large-v3-turbo-ggml whisper-large-v3-turbo-ggml=stopped
+[PASS] list_languages - count=101 default=auto
+[PASS] transcribe_whispercpp - [whisper-large-v3-turbo-ggml lang=zh device=cpu] "开放时间早上九点至下午五点"  audio=5.62s  elapsed=9.75s rtf=1.734
+[PASS] error_unknown_model - code=UNKNOWN_MODEL msg=unknown model 'no_such_model' (known: whisper-large-v3-turbo-ggml)
+[PASS] error_missing_audio - code=AUDIO_NOT_FOUND msg=audio file does not exist: <repo>/demos/pascal/Binary/definitely_missing_audio.wav
+[PASS] model_ready - whisper-large-v3-turbo-ggml=ready ready_total=1
+[PASS] service_stopped - service stopped

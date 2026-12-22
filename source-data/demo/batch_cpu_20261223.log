@@ -1,0 +1,12 @@
+zASR-WhisperCPP Batch File Transcription
+Input : <repo>/samples
+Model : whisper-large-v3-turbo-ggml | Language: zh | ITN flag: on (compatibility only)
+Bridge: http://127.0.0.1:8082/ASR/asr.transcribe
+Files : 1
+------------------------------------------------------------------------------
+[1/1] OK   zh.mp3               5.62s audio   10.52s infer  RTF 1.871  [zh/cpu/f16]
+       开放时间早上九点至下午五点
+------------------------------------------------------------------------------
+Summary: 1/1 succeeded | audio 5.62s | inference 10.52s | wall 11.30s
+JSON report: <out>/batch_report.json
+MD report  : <out>/batch_report.md

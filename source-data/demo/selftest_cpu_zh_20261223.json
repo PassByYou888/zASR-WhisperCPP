@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "data": {
+    "text": "开放时间早上九点至下午五点",
+    "raw_text": "开放时间早上九点至下午五点",
+    "language": "zh",
+    "requested_language": "zh",
+    "language_probability": 0.0,
+    "confidence": 0.9307,
+    "emotion": "",
+    "event": "",
+    "itn": false,
+    "requested_itn": true,
+    "tags": [],
+    "segments": [
+      {
+        "start": 0.0,
+        "end": 5.61,
+        "text": "开放时间早上九点至下午五点",
+        "raw_text": "开放时间早上九点至下午五点"
+      }
+    ],
+    "duration_s": 5.622,
+    "sample_rate": 48000,
+    "channels": 1,
+    "elapsed_s": 10.141,
+    "rtf": 1.8039,
+    "device": "cpu",
+    "compute_type": "f16",
+    "audio_path": "<repo>/samples/zh.mp3",
+    "audio_bytes": 44973,
+    "model": "whisper-large-v3-turbo-ggml",
+    "model_id": "whisper-large-v3-turbo-ggml",
+    "audio_format": "mp3",
+    "wall_ms": 11461.1
+  }
+}
