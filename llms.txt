@@ -1,0 +1,61 @@
+# zASR-WhisperCPP
+
+## Identity
+
+zASR-WhisperCPP is the whisper.cpp entry in the zASR series. It is a single-backend offline speech-to-text project built around the Whisper large-v3-turbo GGML f16 model and the whisper.cpp command-line runtime.
+
+App: ASR. Endpoint: ipc:asr. Default model id: whisper-large-v3-turbo-ggml. License: Apache-2.0 for original code; MIT for whisper.cpp and Whisper model weights.
+
+## Capabilities
+
+- Offline multilingual automatic speech recognition using Whisper large-v3-turbo; `auto` plus 100 language codes (101 accepted values), including zh, en, ja, ko, and yue.
+- whisper.cpp 1.9.6-dev `whisper-cli.exe` runs locally on CPU with GGML f16 and 16 threads; no PyTorch, CUDA, or ONNX Runtime is required. Each call loads the model in a fresh process.
+- Audio is decoded by whisper.cpp miniaudio for WAV, MP3, FLAC, and OGG. `soundfile` is optional for duration metadata only.
+- Whisper produces punctuated text. There is no separate ITN stage: `use_itn` is accepted for compatibility but `itn` is always false. `emotion` and `event` are empty, `tags` is [].
+- Response confidence is the mean probability of non-special Whisper tokens (0.9307 for the bundled clip); segments carry start/end, text, and raw_text. Per-word timings are not exposed.
+- LingoFuse service exposes asr.info, asr.health, asr.list_models, asr.list_languages, asr.transcribe, asr.ping, asr.bye, and asr.shutdown.
+- HTTP demos through the LingoFuse HTTP Bridge: responsive WebUI and mobile web demo with one built-in Chinese sample, plus audio-file batch transcription with JSON and Markdown reports.
+- Pascal client units in clients/pascal; FPC 3.2.2 CLI self-test passes 10/10 checks.
+
+## Model source
+
+- ModelScope mirror: https://www.modelscope.cn/models/PassByYou888/whisper-large-v3-turbo-ggml
+- Upstream runtime: https://github.com/ggml-org/whisper.cpp
+- Upstream model: OpenAI Whisper large-v3-turbo (MIT)
+- Required model file: ggml-model.bin, 1,624,555,275 bytes, SHA-256 1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69.
+- Required runtime: whisper-cli.exe plus whisper.dll, ggml.dll, ggml-base.dll, ggml-cpu.dll under <data-root>/runtime/whispercpp/.
+- License: MIT for whisper.cpp and the Whisper weights. Weights and binaries are not committed to Git.
+
+## Quick commands
+
+```powershell
+$env:ASR_LAB_ROOT = "<path-to-data-root>"
+python scripts\download_models.py --check --hash
+python -X utf8 asr_lf_service.py --selftest --audio samples\zh.mp3 --language zh
+.\demos\pascal\Binary\_1700_ZASR_WhisperCPP_CLI.exe --auto
+powershell -ExecutionPolicy Bypass -File demos\web\_1701_ZASR_WhisperCPP_WebUI\start_web_demo.ps1
+python -X utf8 demos\file_batch\_1702_ZASR_WhisperCPP_FileReader\transcribe_files.py --input samples --out-dir out_batch --language zh --model whisper-large-v3-turbo-ggml
+```
+
+## Verified results
+
+- Model check: ok true, hash_checked true; 1 file, total 1,624,555,275 bytes, missing [] and bad [].
+- One-shot self-test CPU Chinese sample: ok true; text 开放时间早上九点至下午五点; confidence 0.9307; 5.622 s audio, elapsed 10.141 s, RTF 1.8039, device cpu, compute type f16.
+- Pascal CLI CPU: 10/10 PASS; zh.mp3 (5.62 s) transcribed in 9.747 s, RTF 1.734, device cpu, language zh; language list count 101.
+- WebUI CPU: zh.mp3 desktop and mobile layouts 10.5 s processing, RTF 1.876, mean token confidence 93.1%.
+- File batch CPU: 1/1 succeeded; 5.62 s audio, 10.52 s inference, wall 11.30 s, RTF 1.871.
+- Platform: Windows x64 CPU validated; FPC 3.2.2 compiled 162,849 lines with 7 warnings and 0 errors. Delphi, Linux/macOS runtime, and GPU are not validated.
+
+## Main files
+
+- asr_lf_service.py: service entry point.
+- src/zasr/workers/whisper_cpp.py: whisper.cpp worker adapter.
+- config/service.json: single-model configuration.
+- scripts/download_models.py: model downloader and checksum verifier.
+- clients/pascal/: Pascal client units.
+- demos/pascal/_1700_ZASR_WhisperCPP_CLI/: Pascal CLI demo.
+- demos/web/_1701_ZASR_WhisperCPP_WebUI/: WebUI and mobile web demo.
+- demos/file_batch/_1702_ZASR_WhisperCPP_FileReader/: audio-file batch demo.
+- demos/screenshots/: real-run screenshots.
+- source-data/demo/: sanitized verification evidence.
+- docs/: API, build/run, demos, dependencies, and models documentation.
