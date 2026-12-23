@@ -69,6 +69,9 @@ Parameters:
 - `audio_path` (required): absolute or relative path to a local audio file. Relative paths resolve against the service working directory. `input` is accepted as an alias.
 - `language` (optional, default `auto`): `auto` for Whisper language detection, or one of the 100 concrete codes. Codes are lowercased; `cn`, `chinese`, `mandarin`, and `zh-cn` normalize to `zh`. Other values return `LANGUAGE_UNSUPPORTED`.
 - `use_itn` (optional, default `true`): accepted for compatibility with other zASR backends. whisper.cpp has no separate inverse text normalization stage, so `itn` is always `false` in the response and `requested_itn` echoes the caller value.
+- `context` (optional, default empty): up to 2000 characters of in-context text. `prompt` is accepted as an alias.
+- `hotwords` (optional, default empty): up to 500 characters of hotwords. A JSON array of strings is also accepted; items are joined with the Chinese enumeration comma. When `context` is empty, `hotwords` is used as the prompt.
+- The worker appends `--prompt <text>` to `whisper-cli.exe` when the normalized `context` or `hotwords` value is non-empty.
 - `model` (optional, default `whisper-large-v3-turbo-ggml`): model id or alias (`whispercpp`, `whisper-cpp`, `whisper.cpp`, `whisper-large-v3-turbo`, `large-v3-turbo`, `ggml-large-v3-turbo`, `whispercpp-large-v3-turbo`). `engine` is accepted as an alias for `model`.
 
 Response `data` fields:
@@ -80,6 +83,9 @@ Response `data` fields:
 - `confidence`: mean of the `p` values of non-special Whisper tokens across all segments, rounded to four decimals; `0.0` when no tokens are returned. For `samples/zh.mp3` with `language=zh` the value is `0.9307`.
 - `emotion`, `event`: always empty strings because Whisper does not emit emotion or audio-event tags.
 - `itn`: always `false`. `requested_itn`: echoes the caller `use_itn` value.
+- `requested_context`: boolean, `true` when a non-empty `context` or `hotwords` reached the service.
+- `requested_context_chars`: length of the normalized `context` string after trimming and truncation.
+- `requested_hotwords`: boolean, `true` when non-empty `hotwords` reached the service.
 - `tags`: always an empty list for this backend.
 - `segments`: array of spans with `start`, `end`, `text`, and `raw_text`. `start` and `end` are seconds derived from whisper-cli millisecond offsets. Per-word timings and per-word confidence are not exposed in this release.
 - `duration_s`: audio duration in seconds.
@@ -179,7 +185,7 @@ Every error response uses `{"ok": false, "error": {"code": "...", "message": "..
 POST http://127.0.0.1:8082/ASR/asr.transcribe
 Content-Type: application/json
 
-{"audio_path": "...", "language": "zh", "use_itn": true, "model": "whisper-large-v3-turbo-ggml"}
+{"audio_path": "...", "language": "zh", "use_itn": true, "model": "whisper-large-v3-turbo-ggml", "context": "optional domain terms or reference text", "hotwords": "optional hotwords"}
 ```
 
 The bridge accepts a JSON `data` object in the POST body, forwards it to App `ASR` on `ipc:asr`, and returns the service JSON envelope. A successful call returns HTTP 200 with `"ok": true`; model, audio, or inference errors are returned in a JSON error envelope. The WebUI and file-batch demo both use this route.

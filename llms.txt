@@ -16,6 +16,7 @@ App: ASR. Endpoint: ipc:asr. Default model id: whisper-large-v3-turbo-ggml. Lice
 - LingoFuse service exposes asr.info, asr.health, asr.list_models, asr.list_languages, asr.transcribe, asr.ping, asr.bye, and asr.shutdown.
 - HTTP demos through the LingoFuse HTTP Bridge: responsive WebUI and mobile web demo with one built-in Chinese sample, plus audio-file batch transcription with JSON and Markdown reports.
 - Pascal client units in clients/pascal; FPC 3.2.2 CLI self-test passes 10/10 checks.
+- Native prompt pass-through through optional `context` (alias `prompt`) and `hotwords` transcribe fields, mapped to whisper-cli `--prompt` when non-empty
 
 ## Model source
 
