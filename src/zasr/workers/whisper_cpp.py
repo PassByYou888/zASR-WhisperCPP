@@ -175,6 +175,9 @@ def transcribe(q):
     if allowed and language not in allowed:
         raise ValueError("language %r is not supported (choose from: %s)" % (language, ", ".join(allowed)))
     use_itn = bool(q.get("use_itn", True))
+    context = str(q.get("context") or "").strip()[:2000]
+    hotwords = str(q.get("hotwords") or "").strip()[:500]
+    prompt = context or hotwords
     duration_s, src_sr, channels = _audio_meta(audio_path)
 
     tmp_dir = tempfile.mkdtemp(prefix="zasr_wcpp_")
@@ -192,6 +195,8 @@ def transcribe(q):
         "-np",
         "-nt",
     ]
+    if prompt:
+        cmd.extend(["--prompt", prompt])
     t0 = time.perf_counter()
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
     try:
