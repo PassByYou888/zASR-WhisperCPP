@@ -1,5 +1,8 @@
 # Build and Run
 
+> **Z core units are bundled**: the complete Z core Pascal source copy ships in `demos\pascal\zcore`; `-ZCoreDir` / `Z_CORE_DIR` defaults to that folder, so no external Z core path is required.
+
+
 This guide builds the zASR-WhisperCPP runtime, service, worker environment, Pascal CLI demo, WebUI demo, and file-batch demo from a clean checkout. The verified platform is Windows x64 with FPC 3.2.2, Python control 3.14.7, Python 3.12.10 worker venv, whisper.cpp 1.9.6-dev, and CMake with Visual Studio 2022. Linux/macOS helper scripts are provided but not runtime-validated in this release.
 
 ## 1. Prerequisites
