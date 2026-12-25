@@ -2,6 +2,7 @@
 
 > **Z-series open-source navigation**: this project is part of the Z-series open-source ecosystem. Project entry [zpascal.net/capability/asr-whispercpp.html](https://zpascal.net/capability/asr-whispercpp.html) · Capability and download overview [zpascal.net](https://zpascal.net/) · Desktop workbench [Z-Studio](https://zpascal.net/zstudio.html) · GitHub [@PassByYou888](https://github.com/PassByYou888) · Feedback [Issues](https://github.com/PassByYou888/zASR-WhisperCPP/issues)
 
+> Chinese version: [README.md](README.md) | English version: [README_en.md](README_en.md)
 
 **Standalone single-backend speech-to-text (ASR) project: Whisper large-v3-turbo GGML f16 through `whisper.cpp`, wrapped as a LingoFuse service with a Pascal client and CLI demo, a responsive WebUI and mobile web demo, and an audio-file batch transcription demo.**
 
