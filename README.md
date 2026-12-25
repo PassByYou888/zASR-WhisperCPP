@@ -2,52 +2,53 @@
 
 > **Z 系开源项目导航**：本项目属于 Z 系开源生态。项目入口 [zpascal.net/capability/asr-whispercpp.html](https://zpascal.net/capability/asr-whispercpp.html) · 能力与下载总览 [zpascal.net](https://zpascal.net/) · 桌面工作台 [Z-Studio](https://zpascal.net/zstudio.html) · 开源主页 [GitHub @PassByYou888](https://github.com/PassByYou888) · 问题反馈 [Issues](https://github.com/PassByYou888/zASR-WhisperCPP/issues)
 
+> 中文版：[README.md](README.md) | English version: [README_en.md](README_en.md)
 
-**Standalone single-backend speech-to-text (ASR) project: Whisper large-v3-turbo GGML f16 through `whisper.cpp`, wrapped as a LingoFuse service with a Pascal client and CLI demo, a responsive WebUI and mobile web demo, and an audio-file batch transcription demo.**
+**单后端独立语音识别（ASR）项目：通过 `whisper.cpp` 运行 Whisper large-v3-turbo GGML f16，封装为 LingoFuse 服务，并附带 Pascal 客户端与 CLI 演示、自适应 WebUI 与移动端网页演示、音频文件批量转写演示。**
 
-zASR-WhisperCPP is the `whisper.cpp` entry in the zASR series. Each ASR backend is published as its own independent repository, and each repository loads one model backend offline from local weights. The naming rule is strict: `zTTS-<backend>` is used only for text-to-speech and `zASR-<backend>` is used only for speech-to-text.
+zASR-WhisperCPP 是 zASR 系列中的 `whisper.cpp` 成员。每个 ASR 后端都独立发布为一个仓库，每个仓库只从本地权重离线加载一个模型后端。命名规则严格：`zTTS-<backend>` 只用于语音合成，`zASR-<backend>` 只用于语音识别。
 
-This repository contains one backend, `whisper-large-v3-turbo-ggml`: the GGML f16 conversion of Whisper large-v3-turbo executed by the `whisper.cpp` command-line runtime. Weights are not committed to Git. They are downloaded separately from the ModelScope mirror `PassByYou888/whisper-large-v3-turbo-ggml`. The model is multilingual: `auto` plus 100 language codes (101 accepted values) are listed, including `zh`, `en`, `ja`, `ko`, and `yue`. The default language hint used by the demos is `zh`.
+本仓库只包含一个后端 `whisper-large-v3-turbo-ggml`：由 `whisper.cpp` 命令行运行时执行的 Whisper large-v3-turbo GGML f16 转换版。权重不提交到 Git，而是另行从 ModelScope 镜像 `PassByYou888/whisper-large-v3-turbo-ggml` 下载。模型是多语言的：列出 `auto` 加 100 个语言代码（共 101 个可接受值），包括 `zh`、`en`、`ja`、`ko` 与 `yue`。演示默认使用的语言提示为 `zh`。
 
-## Highlights
+## 亮点
 
-- **Single-model Python service:** `asr_lf_service.py` exposes LingoFuse App `ASR` on endpoint `ipc:asr` and registers one model, `whisper-large-v3-turbo-ggml`. The adapter lives in `src/zasr/workers/whisper_cpp.py`.
-- **Offline whisper.cpp inference:** each transcription launches `whisper-cli.exe` from `<data-root>/runtime/whispercpp/` with `-m`, `-f`, `-l`, `-t 16`, `-bs 5`, `-bo 5`, `-ojf`, `-np`, and `-nt`, then parses the JSON output. No network is used during transcription.
-- **CPU f16 with 16 threads:** `whisper.cpp` 1.9.6-dev runs on CPU with GGML f16 weights (`device=cpu`, `compute_type=f16`). No PyTorch or CUDA installation is required.
-- **Built-in audio decoding:** whisper.cpp's miniaudio backend decodes WAV, MP3, FLAC, and OGG directly, so the worker needs only the Python standard library to invoke the runtime. `soundfile` is optional for duration metadata only.
-- **Token confidence and segment timestamps:** `confidence` is the mean probability of non-special Whisper tokens, rounded to four decimals (0.9307 for the bundled Chinese clip). `segments` contain start/end times and text. Per-word timestamps are not exposed in this release.
-- **Punctuation included, no separate ITN stage:** Whisper generates its own punctuation and casing. There is no separate inverse text normalization stage, so `use_itn` is accepted for API compatibility only; the response reports `itn: false` and echoes `requested_itn`.
-- **No emotion or event tags:** `emotion` and `event` are empty strings and `tags` is an empty list, keeping the same response schema as the other zASR backends.
-- **Standalone model downloader:** `scripts/download_models.py` downloads the single 1.6 GB GGML weight file from ModelScope with resume support, verifies the exact byte size, and verifies SHA-256 with `--check --hash`.
-- **Pascal client and CLI demo (1700):** `clients/pascal/` contains the shared ASR client units; `demos/pascal/_1700_ZASR_WhisperCPP_CLI/zasr_demo_cli.lpr` is a one-backend 10-check self-test that builds with FPC 3.2.2 and is written to stay Delphi-compatible.
-- **Responsive WebUI and mobile web demo (1701):** upload an audio clip or use the built-in Chinese sample from a desktop or mobile browser. Requests go through the LingoFuse HTTP Bridge (`POST /ASR/asr.transcribe`), then to the resident `ipc:asr` service.
-- **Audio-file batch demo (1702):** transcribe one file or a folder of audio files and write `batch_report.json` and `batch_report.md`.
-- **Native prompt pass-through:** `asr.transcribe` accepts optional `context` (up to 2000 characters, `prompt` alias) and `hotwords` (up to 500 characters or a string array). The worker appends `--prompt <text>` to `whisper-cli.exe` when either value is non-empty, preferring `context` over `hotwords`. The response echoes `requested_context`, `requested_context_chars`, and `requested_hotwords`.
-- **Per-call model loading:** each `asr.transcribe` starts a fresh `whisper-cli` process and loads the f16 model from local disk. The bundled 5.6-second clip takes about 9.7 to 10.5 seconds of inference on the validation CPU, so RTF is about 1.7 to 1.9. This is the cost of stateless process isolation rather than a resident in-memory model.
+- **单模型 Python 服务**：`asr_lf_service.py` 在端点 `ipc:asr` 上暴露 LingoFuse App `ASR`，只注册一个模型 `whisper-large-v3-turbo-ggml`。适配器在 `src/zasr/workers/whisper_cpp.py`。
+- **离线 whisper.cpp 推理**：每次转写都会启动 `<data-root>/runtime/whispercpp/` 中的 `whisper-cli.exe`，参数为 `-m`、`-f`、`-l`、`-t 16`、`-bs 5`、`-bo 5`、`-ojf`、`-np`、`-nt`，然后解析其 JSON 输出。转写过程中不访问网络。
+- **CPU f16、16 线程**：`whisper.cpp` 1.9.6-dev 在 CPU 上以 GGML f16 权重运行（`device=cpu`、`compute_type=f16`）。不需要安装 PyTorch 或 CUDA。
+- **内置音频解码**：whisper.cpp 的 miniaudio 后端直接解码 WAV、MP3、FLAC 与 OGG，因此 worker 只需 Python 标准库即可调用运行时。`soundfile` 仅用于可选的时长元数据。
+- **Token 置信度与分段时间戳**：`confidence` 是非特殊 Whisper token 的平均概率，保留四位小数（随附中文片段为 0.9307）。`segments` 包含起止时间与文本。本次发布不暴露逐词时间戳。
+- **自带标点，无独立 ITN 阶段**：Whisper 自己生成标点与大小写，没有单独的逆文本归一化阶段，因此 `use_itn` 仅为 API 兼容而接受；响应报告 `itn: false` 并回显 `requested_itn`。
+- **无情感或事件标签**：`emotion` 与 `event` 为空字符串，`tags` 为空列表，与其他 zASR 后端保持相同的响应结构。
+- **独立模型下载器**：`scripts/download_models.py` 从 ModelScope 下载单个 1.6 GB 的 GGML 权重文件，支持断点续传，校验精确字节数，并在 `--check --hash` 时校验 SHA-256。
+- **Pascal 客户端与 CLI 演示（1700）**：`clients/pascal/` 包含共享的 ASR 客户端单元；`demos/pascal/_1700_ZASR_WhisperCPP_CLI/zasr_demo_cli.lpr` 是单后端 10 项自检，可用 FPC 3.2.2 构建，并按 Delphi 兼容方式编写。
+- **自适应 WebUI 与移动端网页演示（1701）**：在桌面或手机浏览器上传音频片段或使用内置中文样例。请求经 LingoFuse HTTP Bridge（`POST /ASR/asr.transcribe`）转发到常驻的 `ipc:asr` 服务。
+- **音频文件批量演示（1702）**：转写单个文件或整个文件夹，写出 `batch_report.json` 与 `batch_report.md`。
+- **原生提示透传**：`asr.transcribe` 接受可选的 `context`（最多 2000 字符，别名 `prompt`）与 `hotwords`（最多 500 字符或字符串数组）。两者任一非空时，worker 会给 `whisper-cli.exe` 追加 `--prompt <text>`，其中 `context` 优先于 `hotwords`。响应回显 `requested_context`、`requested_context_chars` 与 `requested_hotwords`。
+- **每次调用重新加载模型**：每次 `asr.transcribe` 都会启动全新的 `whisper-cli` 进程并从本地磁盘加载 f16 模型。随附的 5.6 秒片段在验证用 CPU 上推理约 9.7 至 10.5 秒，RTF 约 1.7 至 1.9。这是无状态进程隔离（而非常驻内存模型）的代价。
 
-## Verified results in this release
+## 本次发布已验证的结果
 
-- **Model verification:** `scripts/download_models.py --check --hash` reports `ok: true`, `hash_checked: true`, 1 of 1 files present, total 1,624,555,275 bytes, `missing: []`, and `bad: []`. Evidence: `source-data/demo/model_check_20261223.json`.
-- **One-shot service self-test on CPU with the Chinese sample:** `ok: true`; the 5.622-second clip produced `开放时间早上九点至下午五点` in 10.141 seconds (RTF 1.8039, device `cpu`, compute type `f16`, mean token confidence 0.9307, language `zh`) on a fresh process. Evidence: `source-data/demo/selftest_cpu_zh_20261223.json`.
-- **Pascal CLI on Windows x64 CPU:** `RESULT: 10/10 PASS`, exit code 0. The Chinese sample was transcribed in 9.75 seconds (RTF 1.734, device `cpu`, `lang=zh`, `compute_type=f16`). Evidence: `source-data/demo/_1700_ZASR_WhisperCPP_CLI_result_cpu.json` and `_1700_ZASR_WhisperCPP_CLI_run_cpu.log`.
-- **WebUI through the HTTP Bridge on CPU:** the built-in Chinese sample transcribed through the desktop and mobile layouts in 10.5 seconds processing (RTF 1.876, mean token confidence 93.1%). Both returned `开放时间早上九点至下午五点`. Screenshots are at the end of this README.
-- **File-batch demo on CPU:** 1 of 1 files succeeded (`zh.mp3`); 5.62 seconds of audio took 10.52 seconds of inference (RTF 1.871, wall 11.30 seconds). Evidence: `source-data/demo/batch_cpu_20261223.json`, `.md`, and `.log`.
+- **模型校验**：`scripts/download_models.py --check --hash` 报告 `ok: true`、`hash_checked: true`，1/1 文件存在，共 1,624,555,275 字节，`missing: []`、`bad: []`。证据：`source-data/demo/model_check_20261223.json`。
+- **CPU 上用中文样例的单次服务自检**：`ok: true`；5.622 秒片段在新进程上用 10.141 秒得到 `开放时间早上九点至下午五点`（RTF 1.8039，设备 `cpu`，计算类型 `f16`，平均 token 置信度 0.9307，语言 `zh`）。证据：`source-data/demo/selftest_cpu_zh_20261223.json`。
+- **Windows x64 CPU 上的 Pascal CLI**：`RESULT: 10/10 PASS`，退出码 0。中文样例在 9.75 秒内转写完成（RTF 1.734，设备 `cpu`，`lang=zh`，`compute_type=f16`）。证据：`source-data/demo/_1700_ZASR_WhisperCPP_CLI_result_cpu.json` 与 `_1700_ZASR_WhisperCPP_CLI_run_cpu.log`。
+- **CPU 上经 HTTP Bridge 的 WebUI**：内置中文样例在桌面与移动端布局中均在 10.5 秒内完成处理（RTF 1.876，平均 token 置信度 93.1%）。两者都返回 `开放时间早上九点至下午五点`。截图见本 README 末尾。
+- **CPU 上的文件批量演示**：1/1 文件成功（`zh.mp3`）；5.62 秒音频用了 10.52 秒推理（RTF 1.871，实际耗时 11.30 秒）。证据：`source-data/demo/batch_cpu_20261223.json`、`.md` 与 `.log`。
 
-## CPU and GPU
+## CPU 与 GPU
 
-- **CPU:** validated path. The runtime is `whisper-cli.exe` from `whisper.cpp` 1.9.6-dev, commit `45acbbae461c975622bdb6093176b6ddabd1b9ff`, built for Windows x64 with CMake and Visual Studio 2022. Weights are GGML f16; inference uses 16 threads and beam size 5 on the validation machine. A fresh `whisper-cli` process loads the model for every call.
-- **GPU:** not supported by this release. `ASR_PROVIDER` and config `provider` do not add a CUDA path, and only the CPU runtime was built and verified.
-- **Output traits:** Whisper returns natural punctuated text in the requested language and auto-detects language when `language` is `auto`. `raw_text` preserves the concatenated Whisper segment text; `text` normalizes whitespace and removes accidental spaces only between adjacent CJK characters. Segment start/end times come from whisper.cpp millisecond offsets. Mean confidence is computed from token probabilities.
+- **CPU**：已验证的路径。运行时是 `whisper.cpp` 1.9.6-dev（提交 `45acbbae461c975622bdb6093176b6ddabd1b9ff`）的 `whisper-cli.exe`，用 CMake 与 Visual Studio 2022 为 Windows x64 构建。权重为 GGML f16；验证机上推理使用 16 线程、beam size 5。每次调用都会启动全新的 `whisper-cli` 进程加载模型。
+- **GPU**：本次发布不支持。`ASR_PROVIDER` 与配置中的 `provider` 不提供 CUDA 路径，且只构建并验证了 CPU 运行时。
+- **输出特征**：Whisper 以所请求的语言返回自然的带标点文本，`language` 为 `auto` 时自动检测语言。`raw_text` 保留拼接后的 Whisper 分段文本；`text` 规范化空白，并只移除相邻 CJK 字符之间误加的空格。分段起止时间来自 whisper.cpp 的毫秒偏移。平均置信度由 token 概率计算。
 
-## Python dependencies
+## Python 依赖
 
-The project separates the light control process from the worker environment. In this backend the worker uses only the Python standard library because inference is performed by `whisper-cli.exe`.
+本项目把轻量的控制进程与 worker 环境分开。在本后端中 worker 只用 Python 标准库，因为推理由 `whisper-cli.exe` 执行。
 
-1. **Control service and tools:** `asr_lf_service.py`, `src/zasr/`, `serve_web_demo.py`, and `transcribe_files.py` use only the Python standard library plus the vendored `vendor/lingofuse` Python binding. Python 3.10 or newer is recommended; this release used Python 3.14.7 for the control process.
-2. **Worker environment:** `src/zasr/workers/whisper_cpp.py` runs in `<data-root>/envs/whispercpp`. It has no required PyPI dependencies. Python 3.12.10 was used in the validation run. `requirements/model.txt` contains comments only; an optional `soundfile` install can read duration metadata when present, otherwise duration comes from whisper.cpp output.
-3. **HTTP Bridge and optional downloader helpers:** `vendor/lingofuse/bridge.py` needs Flask. Install `requirements/service.txt` into the control Python when you want the WebUI or batch demo: it contains `flask>=3.0`, `requests>=2.31`, and `modelscope>=1.20.0`. `requests` and `modelscope` are optional for the downloader because it can fall back to standard-library HTTPS.
+1. **控制服务与工具**：`asr_lf_service.py`、`src/zasr/`、`serve_web_demo.py` 与 `transcribe_files.py` 只用 Python 标准库加随仓的 `vendor/lingofuse` Python 绑定。建议 Python 3.10 或更高；本次发布控制进程用的是 Python 3.14.7。
+2. **Worker 环境**：`src/zasr/workers/whisper_cpp.py` 运行在 `<data-root>/envs/whispercpp` 中。它没有必需的 PyPI 依赖。验证运行使用 Python 3.12.10。`requirements/model.txt` 只有注释；可选安装 `soundfile` 可读取时长元数据，否则时长来自 whisper.cpp 输出。
+3. **HTTP Bridge 与可选下载辅助**：`vendor/lingofuse/bridge.py` 需要 Flask。需要 WebUI 或批量演示时，把 `requirements/service.txt` 安装到控制 Python：其中包含 `flask>=3.0`、`requests>=2.31` 与 `modelscope>=1.20.0`。对下载器而言 `requests` 与 `modelscope` 是可选的，因为它可以回退到标准库 HTTPS。
 
-### Install the worker on Windows
+### 在 Windows 上安装 worker
 
 ```powershell
 $env:ASR_LAB_ROOT = "<path-to-data-root>"
@@ -56,7 +57,7 @@ python -m venv "$env:ASR_LAB_ROOT\envs\whispercpp"
 & "$env:ASR_LAB_ROOT\envs\whispercpp\Scripts\python.exe" -m pip install -r requirements\model.txt
 ```
 
-### Install the worker on Linux or macOS
+### 在 Linux 或 macOS 上安装 worker
 
 ```bash
 export ASR_LAB_ROOT="<path-to-data-root>"
@@ -65,28 +66,28 @@ python3 -m venv "$ASR_LAB_ROOT/envs/whispercpp"
 "$ASR_LAB_ROOT/envs/whispercpp/bin/python" -m pip install -r requirements/model.txt
 ```
 
-The service resolves the worker interpreter from `config/service.json` (`${ASR_LAB_ROOT}/envs/whispercpp/Scripts/python.exe`) and falls back to the Linux path `${ASR_LAB_ROOT}/envs/whispercpp/bin/python` when the Windows path does not exist. Full dependency notes and troubleshooting are in `docs/DEPENDENCIES.md`.
+服务从 `config/service.json` 解析 worker 解释器（`${ASR_LAB_ROOT}/envs/whispercpp/Scripts/python.exe`），Windows 路径不存在时回退到 Linux 路径 `${ASR_LAB_ROOT}/envs/whispercpp/bin/python`。完整依赖说明与故障排查见 `docs/DEPENDENCIES.md`。
 
-## Runtime and model setup
+## 运行时与模型准备
 
-- **Default ModelScope repository:** https://www.modelscope.cn/models/PassByYou888/whisper-large-v3-turbo-ggml
-- **Upstream runtime project:** `whisper.cpp` by ggml-org, https://github.com/ggml-org/whisper.cpp (MIT).
-- **Model:** Whisper large-v3-turbo, GGML f16 file `ggml-model.bin`, 1,624,555,275 bytes, SHA-256 `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69`.
-- **Download location:** `<data-root>/models/whisper-large-v3-turbo-ggml/`. Weights are never committed to Git.
-- **Runtime location:** `<data-root>/runtime/whispercpp/` with `whisper-cli.exe`, `whisper.dll`, `ggml.dll`, `ggml-base.dll`, and `ggml-cpu.dll`. Runtime binaries are never committed to Git. Build them from the whisper.cpp source with CMake (`-DCMAKE_BUILD_TYPE=Release`, target `whisper-cli`) and copy the five files into that folder. The LingoFuse DLLs used by the Python service and Pascal demos are separate and live in `deploy/`.
+- **默认 ModelScope 仓库**：https://www.modelscope.cn/models/PassByYou888/whisper-large-v3-turbo-ggml
+- **上游运行时项目**：ggml-org 的 `whisper.cpp`，https://github.com/ggml-org/whisper.cpp （MIT）。
+- **模型**：Whisper large-v3-turbo，GGML f16 文件 `ggml-model.bin`，1,624,555,275 字节，SHA-256 `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69`。
+- **下载位置**：`<data-root>/models/whisper-large-v3-turbo-ggml/`。权重绝不提交到 Git。
+- **运行时位置**：`<data-root>/runtime/whispercpp/`，内含 `whisper-cli.exe`、`whisper.dll`、`ggml.dll`、`ggml-base.dll` 与 `ggml-cpu.dll`。运行时二进制绝不提交到 Git。请用 CMake 从 whisper.cpp 源码构建（`-DCMAKE_BUILD_TYPE=Release`，目标 `whisper-cli`），并把 5 个文件复制到该文件夹。Python 服务与 Pascal 演示使用的 LingoFuse DLL 是另外一套，放在 `deploy/`。
 
 ```powershell
 $env:ASR_LAB_ROOT = "<path-to-data-root>"
-python scripts\download_models.py                  # ModelScope first, HTTPS fallback
-python scripts\download_models.py --check --hash   # verify local size and SHA-256 only
+python scripts\download_models.py                  # 优先 ModelScope，失败回退 HTTPS
+python scripts\download_models.py --check --hash   # 仅校验本地大小与 SHA-256
 python scripts\download_models.py --target "<model-dir>" --check --hash
 ```
 
-Expected verification output: `ok: true`, `hash_checked: true`, one file marked `ok: true`, `total_bytes` equal to 1624555275, empty `missing` and `bad` lists. The downloader skips complete files, resumes through a `.part` file, and checks exact size and SHA-256. See `docs/MODELS.md`.
+预期校验输出：`ok: true`、`hash_checked: true`，该文件 `ok: true`，`total_bytes` 等于 1624555275，`missing` 与 `bad` 列表为空。下载器会跳过完整文件、通过 `.part` 文件续传，并校验精确大小与 SHA-256。见 `docs/MODELS.md`。
 
-## Quick start (Windows x64)
+## 快速开始（Windows x64）
 
-### 1. Prepare the data root, model, and runtime
+### 1. 准备数据根目录、模型与运行时
 
 ```powershell
 cd <repository>
@@ -94,9 +95,9 @@ $env:ASR_LAB_ROOT = (Join-Path (Get-Location) 'data')
 python scripts\download_models.py --check --hash
 ```
 
-If the check fails, run `python scripts\download_models.py` without `--check`. The data root holds four subfolders: `envs\whispercpp` (worker interpreter), `models\whisper-large-v3-turbo-ggml` (weights), `runtime\whispercpp` (whisper.cpp binaries), and `out` (service scratch output).
+如果校验失败，去掉 `--check` 运行 `python scripts\download_models.py`。数据根目录包含四个子文件夹：`envs\whispercpp`（worker 解释器）、`models\whisper-large-v3-turbo-ggml`（权重）、`runtime\whispercpp`（whisper.cpp 二进制）与 `out`（服务临时输出）。
 
-### 2. Install the worker and bridge dependencies
+### 2. 安装 worker 与 bridge 依赖
 
 ```powershell
 python -m venv "$env:ASR_LAB_ROOT\envs\whispercpp"
@@ -104,30 +105,30 @@ python -m venv "$env:ASR_LAB_ROOT\envs\whispercpp"
 python -m pip install -r requirements\service.txt
 ```
 
-### 3. Run the one-shot self-test
+### 3. 运行单次自检
 
 ```powershell
 python -X utf8 asr_lf_service.py --selftest --audio samples\zh.mp3 --language zh
 ```
 
-Or use the helper:
+或者使用辅助脚本：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run_selftest.ps1 -LabRoot $env:ASR_LAB_ROOT -Audio samples\zh.mp3 -Language zh
 ```
 
-A successful run prints JSON with `"ok": true` and the transcript `开放时间早上九点至下午五点`. Allow up to 300 seconds per call on slow machines because whisper-cli loads the model on every request.
+运行成功会打印带 `"ok": true` 与转写文本 `开放时间早上九点至下午五点` 的 JSON。由于 whisper-cli 每次请求都要加载模型，较慢的机器每次调用请预留最多 300 秒。
 
-### 4. Start the resident service
+### 4. 启动常驻服务
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\start_service.ps1 -LabRoot $env:ASR_LAB_ROOT
 powershell -ExecutionPolicy Bypass -File scripts\start_service.ps1 -Stop
 ```
 
-If the LingoFuse native DLLs are not in `deploy\`, run `scripts\fetch_runtime.ps1 -Source "<lingofuse>\Binary"` first. Native DLLs and executables are not stored in Git.
+如果 LingoFuse 原生 DLL 不在 `deploy\` 中，先运行 `scripts\fetch_runtime.ps1 -Source "<lingofuse>\Binary"`。原生 DLL 与可执行文件不存入 Git。
 
-### 5. Build and run the Pascal CLI demo
+### 5. 构建并运行 Pascal CLI 演示
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build_pascal_demo.ps1 `
@@ -137,123 +138,123 @@ powershell -ExecutionPolicy Bypass -File scripts\build_pascal_demo.ps1 `
 .\demos\pascal\Binary\_1700_ZASR_WhisperCPP_CLI.exe --auto
 ```
 
-The build copies the four LingoFuse runtime DLLs from `deploy\` beside the executable. `--auto` starts the service, runs ten checks, and stops the service. Add `--keep-service` to leave a resident service running. Use `--transcribe --audio=<path> --language=<code>` for a single custom transcription. Run `--help` or see `docs/DEMOS.md` for all options.
+构建会把 `deploy\` 中的 4 个 LingoFuse 运行时 DLL 复制到可执行文件旁边。`--auto` 会启动服务、执行 10 项检查并停止服务。加 `--keep-service` 可保留常驻服务。用 `--transcribe --audio=<path> --language=<code>` 做单次自定义转写。运行 `--help` 或查看 `docs/DEMOS.md` 了解全部选项。
 
-### 6. Run the WebUI and mobile web demo
+### 6. 运行 WebUI 与移动端网页演示
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File demos\web\_1701_ZASR_WhisperCPP_WebUI\start_web_demo.ps1
-# local: http://127.0.0.1:8092/     phone on the same LAN: http://<host-ip>:8092/
+# 本机：http://127.0.0.1:8092/     同一局域网手机：http://<host-ip>:8092/
 powershell -ExecutionPolicy Bypass -File demos\web\_1701_ZASR_WhisperCPP_WebUI\start_web_demo.ps1 -Stop
 ```
 
-The script starts three components: `asr_lf_service.py` on `ipc:asr`, the LingoFuse HTTP Bridge on `127.0.0.1:8082`, and the WebUI proxy on port 8092. Opening `/?demo=zh` selects and runs the built-in Chinese sample automatically. The language selector offers `auto`, `zh`, `en`, `ja`, `ko`, and `yue`; the model selector offers the single `whisper-large-v3-turbo-ggml` CPU f16 backend.
+脚本启动三个组件：`ipc:asr` 上的 `asr_lf_service.py`、`127.0.0.1:8082` 上的 LingoFuse HTTP Bridge、端口 8092 上的 WebUI 代理。打开 `/?demo=zh` 会自动选中并运行内置中文样例。语言选择器提供 `auto`、`zh`、`en`、`ja`、`ko` 与 `yue`；模型选择器只提供单一后端 `whisper-large-v3-turbo-ggml`（CPU f16）。
 
-### 7. Run the audio-file batch demo
+### 7. 运行音频文件批量演示
 
 ```powershell
 python -X utf8 demos\file_batch\_1702_ZASR_WhisperCPP_FileReader\transcribe_files.py --input samples --out-dir out_batch --language zh --model whisper-large-v3-turbo-ggml
 ```
 
-The batch demo needs the HTTP Bridge at `127.0.0.1:8082` (started by the WebUI script) or a custom `--bridge` URL. It accepts one audio file or a folder and writes a JSON report and a Markdown report.
+批量演示需要 `127.0.0.1:8082` 上的 HTTP Bridge（由 WebUI 脚本启动），也可用 `--bridge` 指定地址。它接受单个音频文件或文件夹，并写出 JSON 报告与 Markdown 报告。
 
-## Quick start (Linux / macOS)
+## 快速开始（Linux / macOS）
 
-The Python service, worker, downloader, WebUI proxy, and batch client are portable. Shell helpers are included:
+Python 服务、worker、下载器、WebUI 代理与批量客户端都是可移植的。随附 shell 辅助脚本：
 
 ```bash
 export ASR_LAB_ROOT="$HOME/asr-lab"
 python3 scripts/download_models.py
-# Create the worker environment at $ASR_LAB_ROOT/envs/whispercpp first.
-# Build whisper-cli for the local platform and put it plus its shared libraries in $ASR_LAB_ROOT/runtime/whispercpp.
-# Copy liblingofuse.so and its dependent libraries into deploy/ first.
+# 先在 $ASR_LAB_ROOT/envs/whispercpp 创建 worker 环境。
+# 为本地平台构建 whisper-cli，并把它及其共享库放入 $ASR_LAB_ROOT/runtime/whispercpp。
+# 先把 liblingofuse.so 及其依赖库复制到 deploy/。
 bash scripts/run_selftest.sh --audio samples/zh.mp3 --language zh
 bash scripts/start_service.sh
 bash demos/web/_1701_ZASR_WhisperCPP_WebUI/start_web_demo.sh
 bash demos/web/_1701_ZASR_WhisperCPP_WebUI/start_web_demo.sh --stop
 ```
 
-Linux and macOS runtime behavior was not verified in this release. See `PLATFORM_COMPATIBILITY.md` for the exact tested scope.
+本次发布未验证 Linux 与 macOS 的运行时行为。确切测试范围见 `PLATFORM_COMPATIBILITY.md`。
 
-## Architecture
+## 架构
 
 ```mermaid
 flowchart LR
-  P["Pascal CLI 1700"] -->|"LingoFuse ipc:asr (App ASR)"| S["asr_lf_service.py (Python control process)"]
-  W["WebUI 1701 (desktop / mobile browser)"] --> H["serve_web_demo.py :8092"]
-  F["File Batch 1702 (transcribe_files.py)"] -->|"POST /ASR/asr.transcribe"| B["LingoFuse HTTP Bridge :8082"]
+  P["Pascal CLI 1700"] -->|"LingoFuse ipc:asr (App ASR)"| S["asr_lf_service.py (Python 控制进程)"]
+  W["WebUI 1701 (桌面 / 手机浏览器)"] --> H["serve_web_demo.py :8092"]
+  F["文件批量 1702 (transcribe_files.py)"] -->|"POST /ASR/asr.transcribe"| B["LingoFuse HTTP Bridge :8082"]
   H -->|"POST /ASR/asr.transcribe"| B
   B --> S
-  S --> C["worker whisper_cpp.py (stdlib Python; per call launches whisper-cli.exe, CPU f16, 16 threads)"]
+  S --> C["worker whisper_cpp.py (纯标准库 Python；每次调用启动 whisper-cli.exe，CPU f16，16 线程)"]
   C --> D["models/whisper-large-v3-turbo-ggml/ggml-model.bin (1.62 GB GGML f16)"]
-  C --> O["UTF-8 JSON transcript, detected/requested language, token confidence, segments, RTF"]
+  C --> O["UTF-8 JSON 转写结果、检测/请求的语言、token 置信度、分段、RTF"]
 ```
 
-## Repository layout
+## 仓库结构
 
-- `asr_lf_service.py`: service entry point (`--info`, `--models`, `--selftest --audio`, resident service).
-- `src/zasr/`: service config, protocol, worker manager, LingoFuse transport, and the single worker `workers/whisper_cpp.py`.
-- `config/service.json`: service config for `whisper-large-v3-turbo-ggml`; `device` is `cpu`, `compute_type` is `f16`, `threads` is 16, and the language list has 101 accepted values.
-- `scripts/download_models.py`: model downloader and checksum verifier.
-- `requirements/model.txt`: worker requirements (comments only; no required packages). `requirements/service.txt`: HTTP Bridge and optional downloader helpers.
-- `vendor/lingofuse/`: vendored LingoFuse Python binding and HTTP Bridge (MIT).
-- `clients/pascal/`: Pascal client units (`ASR.Types.pas`, `ASR.Json.pas`, `ASR.Protocol.pas`, `ASR.Client.pas`, `ASR.Service.Manager.pas`, `ASR.ShellRunner.pas`, plus LingoFuse bindings). `ASR.ShellRunner.pas` is a local FPC-compatible copy of the LingoFuse shell runner with a UTF-8 to UTF-16 command-line fix.
-- `demos/pascal/_1700_ZASR_WhisperCPP_CLI/`: Pascal CLI demo source; build output goes to `demos/pascal/Binary/` and is ignored by Git.
-- `demos/web/_1701_ZASR_WhisperCPP_WebUI/`: responsive WebUI and mobile web demo (`index.html`, `serve_web_demo.py`, Windows and Unix launch scripts).
-- `demos/file_batch/_1702_ZASR_WhisperCPP_FileReader/`: audio-file batch transcription demo (`transcribe_files.py`).
-- `demos/screenshots/`: real-run JPG screenshots embedded at the end of this README.
-- `samples/`: built-in Chinese audio sample (`zh.mp3`).
-- `source-data/demo/`: sanitized real-run evidence for CPU checks, batch reports, and model verification.
-- `scripts/`: model download, runtime fetch, service start, self-test, Pascal build, and Unix shell helpers.
-- `docs/`: dependency, model, demo, build/run, and API documentation.
-- `LICENSES/`, `THIRD_PARTY_NOTICES.md`, `LICENSE`: licenses and third-party notices.
+- `asr_lf_service.py`：服务入口（`--info`、`--models`、`--selftest --audio`、常驻服务）。
+- `src/zasr/`：服务配置、协议、worker 管理、LingoFuse 传输，以及唯一的 worker `workers/whisper_cpp.py`。
+- `config/service.json`：`whisper-large-v3-turbo-ggml` 的服务配置；`device` 为 `cpu`，`compute_type` 为 `f16`，`threads` 为 16，语言列表有 101 个可接受值。
+- `scripts/download_models.py`：模型下载器与校验器。
+- `requirements/model.txt`：worker 需求（只有注释，无必需包）。`requirements/service.txt`：HTTP Bridge 与可选下载辅助。
+- `vendor/lingofuse/`：随仓的 LingoFuse Python 绑定与 HTTP Bridge（MIT）。
+- `clients/pascal/`：Pascal 客户端单元（`ASR.Types.pas`、`ASR.Json.pas`、`ASR.Protocol.pas`、`ASR.Client.pas`、`ASR.Service.Manager.pas`、`ASR.ShellRunner.pas` 及 LingoFuse 绑定）。`ASR.ShellRunner.pas` 是兼容 FPC 的本地副本，修正了 UTF-8 到 UTF-16 的命令行转换。
+- `demos/pascal/_1700_ZASR_WhisperCPP_CLI/`：Pascal CLI 演示源码；构建产物输出到 `demos/pascal/Binary/`，被 Git 忽略。
+- `demos/web/_1701_ZASR_WhisperCPP_WebUI/`：自适应 WebUI 与移动端网页演示（`index.html`、`serve_web_demo.py`、Windows 与 Unix 启动脚本）。
+- `demos/file_batch/_1702_ZASR_WhisperCPP_FileReader/`：音频文件批量转写演示（`transcribe_files.py`）。
+- `demos/screenshots/`：真实运行的 JPG 截图，嵌在本 README 末尾。
+- `samples/`：内置中文音频样例（`zh.mp3`）。
+- `source-data/demo/`：CPU 检查、批量报告与模型校验的脱敏真实运行证据。
+- `scripts/`：模型下载、运行时获取、服务启动、自检、Pascal 构建与 Unix shell 辅助脚本。
+- `docs/`：依赖、模型、演示、构建/运行与 API 文档。
+- `LICENSES/`、`THIRD_PARTY_NOTICES.md`、`LICENSE`：许可与第三方声明。
 
-## Service behavior and limits
+## 服务行为与限制
 
-- **LingoFuse API:** `asr.info`, `asr.health`, `asr.list_models`, `asr.list_languages`, `asr.transcribe`, `asr.ping`, `asr.bye`, and `asr.shutdown`. Full request and response fields are in `docs/API.md`.
-- **Accepted audio:** whisper.cpp decodes WAV, MP3, FLAC, and OGG with its built-in miniaudio backend. The control service accepts common extensions (`.wav`, `.mp3`, `.flac`, `.m4a`, `.ogg`, `.opus`, `.aac`, `.wma`, `.webm`), but containers not supported by miniaudio may fail at inference time. WAV/MP3/FLAC are the safest inputs.
-- **Audio size:** the service accepts files up to 256 MB; the WebUI upload proxy accepts up to 128 MB.
-- **Long audio:** whisper.cpp processes the whole clip with chunking and beam search. On CPU the bundled 5.6-second clip takes about 10 seconds, so RTF is above 1 on this CPU-only validation machine. For interactive demos, keep clips short (tens of seconds).
-- **Language:** `auto` lets Whisper detect the language. Passing a concrete code (`zh`, `en`, `ja`, `ko`, `yue`, and 95 more) forces that language. Unknown codes return `LANGUAGE_UNSUPPORTED`. If a concrete language is forced, whisper-cli's JSON reports `language_probability: null`, which the service normalizes to `0.0`.
-- **Text style and ITN:** Whisper emits punctuated, cased text. `raw_text` is the concatenated Whisper segment text; `text` normalizes whitespace and removes accidental spaces only between adjacent CJK characters. There is no separate ITN stage; `use_itn` is accepted for compatibility, `itn` is `false`, and `requested_itn` echoes the caller value.
-- **Context prompt:** `context` (or `prompt`) and `hotwords` are trimmed and bounded by the worker; the non-empty value is passed to `whisper-cli --prompt`.
-- **Confidence and timing:** `confidence` is the average `p` value of non-special Whisper tokens rounded to four decimals (0.9307 for the bundled clip). `segments` carry start/end in seconds (from whisper.cpp millisecond offsets), normalized `text`, and `raw_text`. Per-word timings are not exposed. `language_probability` is the reported probability when available, otherwise `0.0`.
-- **Emotion and event fields:** Whisper does not report speech emotion or audio-event tags. `emotion` and `event` are empty strings, `tags` is `[]`.
-- **Network:** transcription is fully offline after weights and runtime are installed. The downloader and WebUI server use localhost only unless the user opens the WebUI to the LAN for a phone demo.
+- **LingoFuse API**：`asr.info`、`asr.health`、`asr.list_models`、`asr.list_languages`、`asr.transcribe`、`asr.ping`、`asr.bye`、`asr.shutdown`。完整请求与响应字段见 `docs/API.md`。
+- **支持的音频**：whisper.cpp 用内置 miniaudio 后端解码 WAV、MP3、FLAC 与 OGG。控制服务接受常见扩展名（`.wav`、`.mp3`、`.flac`、`.m4a`、`.ogg`、`.opus`、`.aac`、`.wma`、`.webm`），但 miniaudio 不支持的容器可能在推理时失败。WAV/MP3/FLAC 是最稳妥的输入。
+- **音频大小**：服务接受最大 256 MB 的文件；WebUI 上传代理接受最大 128 MB。
+- **长音频**：whisper.cpp 通过分块与 beam search 处理整段音频。在这台仅 CPU 的验证机上，随附的 5.6 秒片段约需 10 秒，RTF 大于 1。交互演示请保持片段较短（几十秒以内）。
+- **语言**：`auto` 让 Whisper 自动检测语言。传入具体代码（`zh`、`en`、`ja`、`ko`、`yue` 等共 101 个）会强制该语言。未知代码返回 `LANGUAGE_UNSUPPORTED`。强制具体语言时，whisper-cli 的 JSON 报告 `language_probability: null`，服务会归一化为 `0.0`。
+- **文本风格与 ITN**：Whisper 输出带标点、带大小写的文本。`raw_text` 是拼接后的 Whisper 分段文本；`text` 规范化空白，并只移除相邻 CJK 字符之间误加的空格。没有单独的 ITN 阶段；`use_itn` 为兼容而接受，`itn` 为 `false`，`requested_itn` 回显调用方传入的值。
+- **上下文提示**：`context`（或 `prompt`）与 `hotwords` 由 worker 裁剪并限长；非空值会传给 `whisper-cli --prompt`。
+- **置信度与计时**：`confidence` 是非特殊 Whisper token 的平均 `p` 值，保留四位小数（随附片段为 0.9307）。`segments` 携带以秒为单位的起止时间（来自 whisper.cpp 的毫秒偏移）、规范化后的 `text` 与 `raw_text`。不暴露逐词时间。`language_probability` 在可获得时报告其概率，否则为 `0.0`。
+- **情感与事件字段**：Whisper 不报告语音情感或音频事件标签。`emotion` 与 `event` 为空字符串，`tags` 为 `[]`。
+- **网络**：安装权重与运行时后转写完全离线。下载器与 WebUI 服务器只在 localhost 上监听，除非用户为了手机演示把 WebUI 开放到局域网。
 
-## Documentation
+## 文档
 
-- `docs/DEPENDENCIES.md`: Python versions, whisper.cpp runtime, CPU setup, and troubleshooting.
-- `docs/MODELS.md`: model repository, file size, checksum, download, verification, and license.
-- `docs/DEMOS.md`: startup and verification for demos 1700, 1701, and 1702.
-- `docs/BUILD_AND_RUN.md`: building whisper.cpp, starting the service, and compiling the Pascal demo.
-- `docs/API.md`: LingoFuse API, error codes, and HTTP Bridge/WebUI routes.
-- `PLATFORM_COMPATIBILITY.md`: verified platform and compiler scope.
-- `demos/pascal/LEDGER.md`: demo numbering and ownership ledger.
+- `docs/DEPENDENCIES.md`：Python 版本、whisper.cpp 运行时、CPU 配置与故障排查。
+- `docs/MODELS.md`：模型仓库、文件大小、校验和、下载、校验与许可。
+- `docs/DEMOS.md`：演示 1700、1701、1702 的启动与验证。
+- `docs/BUILD_AND_RUN.md`：构建 whisper.cpp、启动服务与编译 Pascal 演示。
+- `docs/API.md`：LingoFuse API、错误码以及 HTTP Bridge / WebUI 路由。
+- `PLATFORM_COMPATIBILITY.md`：已验证的平台与编译器范围。
+- `demos/pascal/LEDGER.md`：演示编号与归属台账。
 
-## License
+## 许可
 
-- Original code and documentation in this repository: Apache-2.0, see `LICENSE`.
-- Third-party dependencies and model terms: see `THIRD_PARTY_NOTICES.md` and `LICENSES/`.
-- Model weights: Whisper large-v3-turbo is MIT (OpenAI); the GGML conversion is distributed under the same MIT terms. `whisper.cpp`: MIT; LingoFuse: MIT; Flask: BSD-3-Clause. See `LICENSES/whisper.cpp-MIT.txt` and `LICENSES/whisper-large-v3-turbo-MIT.txt`.
+- 本仓库原创代码与文档：Apache-2.0，见 `LICENSE`。
+- 第三方依赖与模型条款：见 `THIRD_PARTY_NOTICES.md` 与 `LICENSES/`。
+- 模型权重：Whisper large-v3-turbo 为 MIT（OpenAI）；GGML 转换版按同样的 MIT 条款分发。`whisper.cpp`：MIT；LingoFuse：MIT；Flask：BSD-3-Clause。见 `LICENSES/whisper.cpp-MIT.txt` 与 `LICENSES/whisper-large-v3-turbo-MIT.txt`。
 
-## Demo screenshots
+## 演示截图
 
-### 1700 · Pascal CLI (`10/10 PASS`, CPU f16)
+### 1700 · Pascal CLI 自检（`10/10 PASS`，CPU f16）
 
-![Pascal CLI 10/10 PASS](demos/screenshots/1700_pascal_cli.jpg)
+![Pascal CLI 10/10 全部通过](demos/screenshots/1700_pascal_cli.jpg)
 
-### 1701 · WebUI desktop (LingoFuse HTTP Bridge -> ipc:asr, CPU f16)
+### 1701 · WebUI 桌面端（LingoFuse HTTP Bridge 转发至 ipc:asr，CPU f16）
 
-![WebUI desktop](demos/screenshots/1701_webui_desktop.jpg)
+![WebUI 桌面端](demos/screenshots/1701_webui_desktop.jpg)
 
-### 1701 · WebUI narrow / mobile layout
+### 1701 · WebUI 窄屏 / 移动端布局
 
-![WebUI mobile](demos/screenshots/1701_webui_mobile.jpg)
+![WebUI 移动端](demos/screenshots/1701_webui_mobile.jpg)
 
-### 1702 · Audio-file batch transcription demo (1/1 Chinese file, CPU f16)
+### 1702 · 音频文件批量转写演示（1/1 个中文文件，CPU f16）
 
-![File batch demo](demos/screenshots/1702_file_batch.jpg)
+![文件批量演示](demos/screenshots/1702_file_batch.jpg)
 
 ## 授权与法律风险自评清单
 
@@ -262,15 +263,15 @@ flowchart LR
 - **根许可**：Apache-2.0（见根目录 `LICENSE`）；第三方组件保留其原许可。
 - **源码再分发**：保留根 `LICENSE`、版权声明、源文件头归属与第三方许可提示；修改第三方文件须保留原声明并注明修改。
 - **二进制与模型分发**：随包附带本仓库的许可与第三方声明；若 Release 附件包含第三方库/模型，按上游要求附带其许可全文与归属。
-- **商业/闭源分发**：核对根许可与全部第三方许可的署名、源代码提供、专利及再分发义务。
+- **商业/闭源分发**：逐项核对根许可与每个第三方许可的署名、源码提供、专利与再分发义务。
 - **专利与标准**：如涉及编解码、算法、模型或行业标准，仓库许可不授予专利许可，商业分发前自行做 FTO/专利评估。
 - **无担保**：软件按“现状”提供，不附带适销性、特定用途适用性或不侵权担保，使用风险自担。
 - **结论**：如不能接受上述任一残余风险，请先替换相关组件、取得授权或停止使用/分发。
 
 <!-- ZMODELS:START -->
-## 可用大模型（ModelScope PassByYou888）
+## 可用模型（ModelScope PassByYou888）
 
-本项目的本地大模型由 [PassByYou888](https://www.modelscope.cn/organization/PassByYou888) 托管在 ModelScope，共 9 个适用模型；每个模型在本项目中的作用、原始发源地（上游）、许可与下载命令见 [MODELS.md](MODELS.md)，网站存档见 [zpascal.net/models.html](https://zpascal.net/models.html)。
+本项目使用的本地模型由 [PassByYou888](https://www.modelscope.cn/organization/PassByYou888) 托管在 ModelScope（共 9 个适用模型）。各模型在本项目中的角色、上游来源、许可与下载命令见 [MODELS.md](MODELS.md)。网页存档：[zpascal.net/models.html](https://zpascal.net/models.html)。
 
-适用模型：`campplus-3dspeaker-16k`、`frcrn-ans-cirm-16k`、`emotion2vec-plus-large`、`zipformer-audio-tagging`、`dolphin-cn-dialect-base`、`dolphin-small`、`tele-speech-asr1.0-base`、`seaco-paraformer-large`、`belle-whisper-large-v3-turbo-zh-ct2`
+适用模型：`campplus-3dspeaker-16k`, `frcrn-ans-cirm-16k`, `emotion2vec-plus-large`, `zipformer-audio-tagging`, `dolphin-cn-dialect-base`, `dolphin-small`, `tele-speech-asr1.0-base`, `seaco-paraformer-large`, `belle-whisper-large-v3-turbo-zh-ct2`
 <!-- ZMODELS:END -->
