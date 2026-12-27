@@ -32,6 +32,7 @@ uses
   {$ENDIF}
   SysUtils, Classes, Interfaces, Forms,
   _1709_ZASR_WhisperCPP_LCLForm;
+{$R *.res}
 
 var
   Path, Msg: string;
